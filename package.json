@@ -1,0 +1,13 @@
+{
+  "name": "humepipe",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "dev": "npm --prefix backend run dev",
+    "db:up": "docker compose up -d",
+    "db:init": "npm --prefix backend run db:init",
+    "api": "npm --prefix backend run dev",
+    "web": "npm --prefix web run dev",
+    "mobile": "npm --prefix mobile start"
+  }
+}

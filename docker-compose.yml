@@ -1,0 +1,19 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: humepipe-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpass
+      MYSQL_DATABASE: humepipe
+      MYSQL_USER: humepipe
+      MYSQL_PASSWORD: humepipe123
+    ports:
+      - "3306:3306"
+    volumes:
+      - humepipe_mysql_data:/var/lib/mysql
+      - ./backend/sql/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql
+      - ./backend/sql/seed.sql:/docker-entrypoint-initdb.d/02-seed.sql
+
+volumes:
+  humepipe_mysql_data:

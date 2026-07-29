@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.expo/
+.env
+*.log
+.DS_Store
+web/dist/
+mobile/.expo/
+backend/node_modules/
+web/node_modules/
+mobile/node_modules/
