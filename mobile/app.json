@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "HumePipe",
-    "slug": "humepipe",
+    "slug": "hume-pipe",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -28,7 +28,11 @@
       "favicon": "./assets/favicon.png"
     },
     "extra": {
-      "apiUrl": "http://localhost:4000/api"
-    }
+      "apiUrl": "http://localhost:4000/api",
+      "eas": {
+        "projectId": "e530b89d-6d01-4fa7-acd2-51228e243735"
+      }
+    },
+    "owner": "mukeshjh4"
   }
 }
