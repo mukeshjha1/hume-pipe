@@ -9,7 +9,7 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { api, formatINR, productImage } from '../api';
+import { api, formatINR, productImage, getApiBase, initApiBase } from '../api';
 import { useCart } from '../cart';
 import { colors } from '../theme';
 import PipeImage from '../components/PipeImage';
@@ -21,22 +21,34 @@ export default function HomeScreen({ navigation }) {
   const [q, setQ] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [apiBase, setApiBaseLabel] = useState('');
   const { add, count } = useCart();
 
-  useEffect(() => {
-    api.getCategories().then(setCategories).catch(() => {});
-  }, []);
+  async function load() {
+    setLoading(true);
+    setError('');
+    await initApiBase();
+    setApiBaseLabel(getApiBase());
+    try {
+      const params = {};
+      if (cat) params.category = cat;
+      if (q.trim()) params.q = q.trim();
+      const [cats, list] = await Promise.all([
+        api.getCategories().catch(() => []),
+        api.getProducts(params),
+      ]);
+      setCategories(cats);
+      setProducts(list);
+    } catch (e) {
+      setError(e.message);
+      setProducts([]);
+    } finally {
+      setLoading(false);
+    }
+  }
 
   useEffect(() => {
-    setLoading(true);
-    const params = {};
-    if (cat) params.category = cat;
-    if (q.trim()) params.q = q.trim();
-    api
-      .getProducts(params)
-      .then(setProducts)
-      .catch((e) => setError(e.message))
-      .finally(() => setLoading(false));
+    load();
   }, [cat, q]);
 
   return (
@@ -47,9 +59,14 @@ export default function HomeScreen({ navigation }) {
           <Text style={styles.brand}>
             HUME<Text style={styles.brandPipe}>PIPE</Text>
           </Text>
-          <Pressable style={styles.cartBtn} onPress={() => navigation.navigate('Cart')}>
-            <Text style={styles.cartTxt}>Cart · {count}</Text>
-          </Pressable>
+          <View style={styles.topActions}>
+            <Pressable style={styles.cartBtn} onPress={() => navigation.navigate('Settings')}>
+              <Text style={styles.cartTxt}>API</Text>
+            </Pressable>
+            <Pressable style={styles.cartBtn} onPress={() => navigation.navigate('Cart')}>
+              <Text style={styles.cartTxt}>Cart · {count}</Text>
+            </Pressable>
+          </View>
         </View>
 
         <Text style={styles.hero}>Pipes chosen{'\n'}with certainty.</Text>
@@ -67,10 +84,7 @@ export default function HomeScreen({ navigation }) {
         />
 
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chips}>
-          <Pressable
-            onPress={() => setCat('')}
-            style={[styles.chip, !cat && styles.chipActive]}
-          >
+          <Pressable onPress={() => setCat('')} style={[styles.chip, !cat && styles.chipActive]}>
             <Text style={[styles.chipTxt, !cat && styles.chipTxtActive]}>All</Text>
           </Pressable>
           {categories.map((c) => (
@@ -85,7 +99,18 @@ export default function HomeScreen({ navigation }) {
         </ScrollView>
 
         {loading ? <ActivityIndicator color={colors.brass} style={{ marginTop: 24 }} /> : null}
-        {error ? <Text style={styles.error}>{error} — is the API running?</Text> : null}
+        {error ? (
+          <View style={styles.errorBox}>
+            <Text style={styles.error}>{error}</Text>
+            <Text style={styles.apiHint}>Current API: {apiBase || getApiBase()}</Text>
+            <Pressable style={styles.retryBtn} onPress={() => navigation.navigate('Settings')}>
+              <Text style={styles.retryTxt}>Open API Settings</Text>
+            </Pressable>
+            <Pressable style={[styles.retryBtn, { marginTop: 8 }]} onPress={load}>
+              <Text style={styles.retryTxt}>Retry</Text>
+            </Pressable>
+          </View>
+        ) : null}
 
         <View style={styles.grid}>
           {products.map((p) => (
@@ -135,6 +160,7 @@ const styles = StyleSheet.create({
     marginTop: 8,
     marginBottom: 28,
   },
+  topActions: { flexDirection: 'row', gap: 8 },
   brand: {
     color: colors.brass,
     fontSize: 26,
@@ -191,5 +217,20 @@ const styles = StyleSheet.create({
   price: { color: colors.brass, fontSize: 22, fontWeight: '600' },
   addBtn: { backgroundColor: colors.brass, paddingHorizontal: 16, paddingVertical: 10 },
   addTxt: { color: colors.ink, fontWeight: '700' },
-  error: { color: colors.danger, marginBottom: 12 },
+  errorBox: {
+    borderWidth: 1,
+    borderColor: colors.danger,
+    padding: 12,
+    marginBottom: 16,
+    backgroundColor: 'rgba(208,136,122,0.08)',
+  },
+  error: { color: colors.danger, marginBottom: 8 },
+  apiHint: { color: colors.mist, fontSize: 12, marginBottom: 10 },
+  retryBtn: {
+    borderWidth: 1,
+    borderColor: colors.brass,
+    paddingVertical: 10,
+    alignItems: 'center',
+  },
+  retryTxt: { color: colors.brass, fontWeight: '600' },
 });
